@@ -1,0 +1,23 @@
+services:
+  agent-uploader:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agent-uploader
+    restart: unless-stopped
+    ports:
+      - "${HOST_BIND:-0.0.0.0}:${PORT:-8080}:8080"
+    environment:
+      PORT: "8080"
+      DATA_DIR: "/data"
+      WEB_DIR: "/app/web"
+      MAX_UPLOAD_MB: "${MAX_UPLOAD_MB:-512}"
+      # Укажите ваш Tailscale URL, чтобы API возвращало сразу готовые ссылки (например http://100.x.y.z:8080)
+      PUBLIC_URL: "${PUBLIC_URL:-}"
+      # Опционально: если задать токен, загрузка и удаление потребуют X-API-Key / Bearer token
+      API_TOKEN: "${API_TOKEN:-}"
+    volumes:
+      - uploader_data:/data
+
+volumes:
+  uploader_data:
