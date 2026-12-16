@@ -18,48 +18,72 @@ When your agent interface (e.g., T3 Code, CLI agents, or remote sessions) cannot
 
 ## Quick Start
 
-```bash
-git clone https://github.com/infybtw/agent-uploader.git
-cd agent-uploader
-cp .env.example .env
-```
-
-Set your Tailscale IP (check with `tailscale ip -4`) in `.env`:
-
-```env
-PORT=8080
-PUBLIC_URL=http://<your-tailscale-ip>:8080
-# Optional: bind only to the Tailscale interface (not exposed to LAN)
-# HOST_BIND=<your-tailscale-ip>
-```
-
-Build and start the container:
+### Option 1: Download Compose file and run standalone (no `git clone` needed)
 
 ```bash
-docker compose up -d --build
+curl -fsSL https://raw.githubusercontent.com/infybtw/agent-uploader/main/compose.standalone.yml -o compose.agent-uploader.yml
+PUBLIC_URL="http://$(tailscale ip -4):8080" docker compose -f compose.agent-uploader.yml up -d
 ```
 
 Open the web UI over Tailscale at `http://<your-tailscale-ip>:8080`.
 
-> Tip: For HTTPS via Tailscale MagicDNS, run `tailscale serve --bg 8080` and set `PUBLIC_URL=https://<machine>.<tailnet>.ts.net` in `.env`.
+> Optional: to expose the service **only** on your Tailscale interface (not on LAN), add `HOST_BIND="$(tailscale ip -4)"` before `docker compose`.
+> For HTTPS via Tailscale MagicDNS, run `tailscale serve --bg 8080` and set `PUBLIC_URL="https://<machine>.<tailnet>.ts.net"`.
+
+### Option 2: Add to an existing `docker-compose.yml`
+
+Add the `agent-uploader` service directly to your project's `docker-compose.yml`:
+
+```yaml
+services:
+  agent-uploader:
+    build: https://github.com/infybtw/agent-uploader.git
+    container_name: agent-uploader
+    restart: unless-stopped
+    ports:
+      - "${HOST_BIND:-0.0.0.0}:${PORT:-8080}:8080"
+    environment:
+      PUBLIC_URL: "${PUBLIC_URL:-http://<your-tailscale-ip>:8080}"
+      MAX_UPLOAD_MB: "${MAX_UPLOAD_MB:-512}"
+      API_TOKEN: "${API_TOKEN:-}"
+    volumes:
+      - agent_uploader_data:/data
+
+volumes:
+  agent_uploader_data:
+```
+
+Then start it:
+
+```bash
+docker compose up -d agent-uploader
+```
 
 ---
 
-## Using in Other Projects (AI Agent Integration)
+## AI Agent Instructions (`AGENTS.md` / `CLAUDE.md`)
 
-### Option 1: Single shared instance on your machine (recommended)
+Add this snippet to `AGENTS.md`, `CLAUDE.md`, or your agent's instructions in any project so it can ensure the uploader is running, upload files, and send you direct Tailscale links:
 
-Run `agent-uploader` once (`restart: unless-stopped`), and add the following snippet to `AGENTS.md` / `CLAUDE.md` (or your agent's instructions) in any project:
-
-```markdown
+````markdown
 ## Sharing Files with the User (Agent Uploader)
 
 Whenever you generate a file for the user (presentations, PDFs, archives, reports, images):
 
-1. Check if the uploader is running:
-   `curl -sf http://127.0.0.1:8080/api/health`
-   If it is not running, start it:
-   `docker compose -f ~/Code/agent-uploader/docker-compose.yml up -d`
+1. Check if `agent-uploader` is running:
+   ```bash
+   curl -sf http://127.0.0.1:8080/api/health
+   ```
+   If it is not running, start it via Docker Compose:
+   - If `agent-uploader` is in this project's `docker-compose.yml`:
+     ```bash
+     docker compose up -d agent-uploader
+     ```
+   - Otherwise, download the standalone compose file and start it:
+     ```bash
+     curl -fsSL https://raw.githubusercontent.com/infybtw/agent-uploader/main/compose.standalone.yml -o compose.agent-uploader.yml
+     PUBLIC_URL="http://$(tailscale ip -4):8080" docker compose -f compose.agent-uploader.yml up -d
+     ```
 
 2. Upload the file over HTTP:
    ```bash
@@ -70,29 +94,7 @@ Whenever you generate a file for the user (presentations, PDFs, archives, report
    ```
 
 3. Return `file.downloadUrl` and `file.uiUrl` from the JSON response to the user.
-```
-
-### Option 2: Include as a service in another project's `docker-compose.yml`
-
-You can build and run `agent-uploader` directly from GitHub inside any project's `docker-compose.yml`:
-
-```yaml
-services:
-  agent-uploader:
-    build: https://github.com/infybtw/agent-uploader.git
-    container_name: agent-uploader
-    restart: unless-stopped
-    ports:
-      - "0.0.0.0:8080:8080"
-    environment:
-      PUBLIC_URL: "http://<your-tailscale-ip>:8080"
-      MAX_UPLOAD_MB: "512"
-    volumes:
-      - agent_uploader_data:/data
-
-volumes:
-  agent_uploader_data:
-```
+````
 
 ---
 
@@ -132,7 +134,7 @@ Example response:
 curl -T ./presentation.pptx "http://127.0.0.1:8080/api/upload/presentation.pptx?note=Draft&tags=deck"
 ```
 
-### Helper script
+### Helper script (when cloned locally)
 
 ```bash
 ./scripts/upload.sh ./presentation.pptx "Final Q4 pitch deck" "presentation,work"
@@ -174,6 +176,9 @@ If `API_TOKEN` is enabled, pass `-H "X-API-Key: <TOKEN>"` (or `API_TOKEN=<TOKEN>
 ## Local Development
 
 ```bash
+git clone https://github.com/infybtw/agent-uploader.git
+cd agent-uploader
+
 # Backend (Go + Fiber)
 cd backend
 go run .

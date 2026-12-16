@@ -1,0 +1,21 @@
+services:
+  agent-uploader:
+    build: https://github.com/infybtw/agent-uploader.git
+    container_name: agent-uploader
+    restart: unless-stopped
+    ports:
+      - "${HOST_BIND:-0.0.0.0}:${PORT:-8080}:8080"
+    environment:
+      PORT: "8080"
+      DATA_DIR: "/data"
+      WEB_DIR: "/app/web"
+      MAX_UPLOAD_MB: "${MAX_UPLOAD_MB:-512}"
+      # Set your Tailscale URL so API responses include direct links (e.g. http://100.x.y.z:8080)
+      PUBLIC_URL: "${PUBLIC_URL:-}"
+      # Optional: if set, upload and delete endpoints require X-API-Key or Bearer token
+      API_TOKEN: "${API_TOKEN:-}"
+    volumes:
+      - agent_uploader_data:/data
+
+volumes:
+  agent_uploader_data:
