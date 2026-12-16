@@ -12,27 +12,27 @@ export function formatRelativeTime(iso: string): string {
   const date = new Date(iso)
   const diffSec = Math.floor((Date.now() - date.getTime()) / 1000)
 
-  if (diffSec < 15) return 'только что'
-  if (diffSec < 60) return `${diffSec} сек назад`
+  if (diffSec < 15) return 'just now'
+  if (diffSec < 60) return `${diffSec}s ago`
   const diffMin = Math.floor(diffSec / 60)
-  if (diffMin < 60) return `${diffMin} мин назад`
+  if (diffMin < 60) return `${diffMin}m ago`
   const diffHours = Math.floor(diffMin / 60)
-  if (diffHours < 24) return `${diffHours} ч назад`
+  if (diffHours < 24) return `${diffHours}h ago`
   const diffDays = Math.floor(diffHours / 24)
-  if (diffDays < 7) return `${diffDays} дн назад`
+  if (diffDays < 7) return `${diffDays}d ago`
 
-  return date.toLocaleDateString('ru-RU', {
-    day: '2-digit',
+  return date.toLocaleDateString('en-US', {
     month: 'short',
+    day: '2-digit',
     year: 'numeric',
   })
 }
 
 export function formatFullDate(iso: string): string {
-  return new Date(iso).toLocaleString('ru-RU', {
-    day: '2-digit',
-    month: '2-digit',
+  return new Date(iso).toLocaleString('en-US', {
     year: 'numeric',
+    month: 'short',
+    day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',

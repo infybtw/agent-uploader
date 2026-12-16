@@ -30,7 +30,7 @@ const authFlag = computed(() =>
 
 const multipartCmd = computed(
   () =>
-    `curl -X POST "${props.baseUrl}/api/files"${authFlag.value} \\\n  -F "file=@./presentation.pptx" \\\n  -F "note=Финальная презентация" \\\n  -F "tags=presentation,work"`
+    `curl -X POST "${props.baseUrl}/api/files"${authFlag.value} \\\n  -F "file=@./presentation.pptx" \\\n  -F "note=Final Q4 deck" \\\n  -F "tags=presentation,work"`
 )
 
 const rawPutCmd = computed(
@@ -45,7 +45,7 @@ async function copyText(text: string, label: string) {
 
 function handleSaveToken() {
   saveToken(tokenInput.value)
-  emit('copied', 'Токен сохранён')
+  emit('copied', 'Token saved')
 }
 </script>
 
@@ -54,31 +54,31 @@ function handleSaveToken() {
     <div class="modal-panel helper-panel">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title">Загрузка через HTTP API</h3>
-          <span class="modal-sub">Команды для агента или скриптов</span>
+          <h3 class="modal-title">Upload via HTTP API</h3>
+          <span class="modal-sub">Ready-to-use commands for AI agents and scripts</span>
         </div>
-        <button class="btn btn-ghost btn-sm" @click="emit('close')">Закрыть</button>
+        <button class="btn btn-ghost btn-sm" @click="emit('close')">Close</button>
       </div>
 
       <div class="helper-body">
         <div v-if="authRequired" class="token-box">
-          <label class="field-label">API Token (для загрузки и удаления из браузера)</label>
+          <label class="field-label">API Token (required to upload or delete from browser)</label>
           <div class="token-row">
             <input
               v-model="tokenInput"
               type="password"
               class="input"
-              placeholder="Введите API_TOKEN..."
+              placeholder="Enter API_TOKEN..."
             />
-            <button class="btn btn-primary btn-sm" @click="handleSaveToken">Сохранить</button>
+            <button class="btn btn-primary btn-sm" @click="handleSaveToken">Save</button>
           </div>
         </div>
 
         <div class="cmd-block">
           <div class="cmd-head">
-            <span>Multipart (с описанием и тегами)</span>
-            <button class="btn btn-ghost btn-xs" @click="copyText(multipartCmd, 'Команда скопирована')">
-              Копировать
+            <span>Multipart upload (with note & tags)</span>
+            <button class="btn btn-ghost btn-xs" @click="copyText(multipartCmd, 'Command copied')">
+              Copy
             </button>
           </div>
           <pre class="cmd-code">{{ multipartCmd }}</pre>
@@ -86,9 +86,9 @@ function handleSaveToken() {
 
         <div class="cmd-block">
           <div class="cmd-head">
-            <span>Быстрая загрузка (PUT)</span>
-            <button class="btn btn-ghost btn-xs" @click="copyText(rawPutCmd, 'Команда скопирована')">
-              Копировать
+            <span>Quick raw upload (PUT)</span>
+            <button class="btn btn-ghost btn-xs" @click="copyText(rawPutCmd, 'Command copied')">
+              Copy
             </button>
           </div>
           <pre class="cmd-code">{{ rawPutCmd }}</pre>

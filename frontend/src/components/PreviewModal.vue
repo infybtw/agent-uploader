@@ -21,16 +21,16 @@ watch(
     textError.value = ''
     if (!file || getPreviewKind(file) !== 'text') return
     if (file.size > 2 * 1024 * 1024) {
-      textError.value = 'Файл слишком большой для текстового предпросмотра (> 2 MB). Скачайте его.'
+      textError.value = 'File is too large for inline text preview (> 2 MB). Please download it.'
       return
     }
     textLoading.value = true
     try {
       const res = await fetch(`/api/files/${file.id}/preview`)
-      if (!res.ok) throw new Error('Ошибка загрузки содержимого')
+      if (!res.ok) throw new Error('Failed to load file content')
       textContent.value = await res.text()
     } catch (err) {
-      textError.value = err instanceof Error ? err.message : 'Ошибка загрузки'
+      textError.value = err instanceof Error ? err.message : 'Failed to load file'
     } finally {
       textLoading.value = false
     }
@@ -57,8 +57,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <span class="modal-sub">{{ formatBytes(file.size) }} · {{ file.contentType }}</span>
         </div>
         <div class="modal-actions">
-          <a :href="downloadSrc" class="btn btn-primary btn-sm" download>Скачать</a>
-          <button class="btn btn-ghost btn-sm" @click="emit('close')">Закрыть</button>
+          <a :href="downloadSrc" class="btn btn-primary btn-sm" download>Download</a>
+          <button class="btn btn-ghost btn-sm" @click="emit('close')">Close</button>
         </div>
       </div>
 
@@ -77,14 +77,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <audio v-else-if="kind === 'audio'" :src="previewSrc" controls class="preview-audio" />
 
         <div v-else-if="kind === 'text'" class="preview-text-wrap">
-          <p v-if="textLoading" class="muted">Загрузка...</p>
+          <p v-if="textLoading" class="muted">Loading...</p>
           <p v-else-if="textError" class="error-text">{{ textError }}</p>
           <pre v-else class="preview-code">{{ textContent }}</pre>
         </div>
 
         <div v-else class="preview-fallback">
-          <p class="muted">Предпросмотр для этого типа файла недоступен.</p>
-          <a :href="downloadSrc" class="btn btn-primary" download>Скачать файл</a>
+          <p class="muted">Preview is not available for this file type.</p>
+          <a :href="downloadSrc" class="btn btn-primary" download>Download File</a>
         </div>
       </div>
     </div>

@@ -60,7 +60,7 @@ async function loadFiles(silent = false) {
       allTags.value = data.tags
     }
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : 'Ошибка загрузки списка'
+    errorMsg.value = err instanceof Error ? err.message : 'Failed to load files'
   } finally {
     loading.value = false
   }
@@ -91,10 +91,10 @@ async function handleSelectedFiles(fileList: FileList | File[]) {
     uploadNote.value = ''
     uploadTags.value = ''
     showUploadPanel.value = false
-    showToast(arr.length === 1 ? `Загружен: ${arr[0].name}` : `Загружено файлов: ${arr.length}`)
+    showToast(arr.length === 1 ? `Uploaded: ${arr[0].name}` : `Uploaded ${arr.length} files`)
     await loadFiles(true)
   } catch (err) {
-    showToast(err instanceof Error ? err.message : 'Ошибка загрузки', 'err')
+    showToast(err instanceof Error ? err.message : 'Upload failed', 'err')
   } finally {
     uploading.value = false
     if (fileInputRef.value) fileInputRef.value.value = ''
@@ -119,21 +119,21 @@ async function handleCopyLink(file: FileItem) {
   const url = `${window.location.origin}/api/files/${file.id}/download`
   try {
     await navigator.clipboard.writeText(url)
-    showToast('Ссылка на скачивание скопирована')
+    showToast('Download link copied')
   } catch {
-    showToast('Не удалось скопировать ссылку', 'err')
+    showToast('Failed to copy link', 'err')
   }
 }
 
 async function handleDelete(file: FileItem) {
-  if (!window.confirm(`Удалить файл «${file.name}»?`)) return
+  if (!window.confirm(`Delete "${file.name}"?`)) return
   deletingId.value = file.id
   try {
     await deleteFile(file.id)
-    showToast(`Удалён: ${file.name}`)
+    showToast(`Deleted: ${file.name}`)
     await loadFiles(true)
   } catch (err) {
-    showToast(err instanceof Error ? err.message : 'Ошибка удаления', 'err')
+    showToast(err instanceof Error ? err.message : 'Delete failed', 'err')
   } finally {
     deletingId.value = null
   }
@@ -178,8 +178,8 @@ onBeforeUnmount(() => {
   >
     <div v-if="isDragging" class="drop-overlay">
       <div class="drop-box">
-        <div class="drop-title">Отпустите файлы для загрузки</div>
-        <div class="muted">Максимум {{ config.maxUploadMB }} MB за запрос</div>
+        <div class="drop-title">Drop files to upload</div>
+        <div class="muted">Max {{ config.maxUploadMB }} MB per request</div>
       </div>
     </div>
 
@@ -195,7 +195,7 @@ onBeforeUnmount(() => {
             </span>
           </div>
           <p class="subtitle">
-            {{ files.length }} {{ files.length === 1 ? 'файл' : 'файлов' }} · {{ formatBytes(totalBytes) }}
+            {{ files.length }} {{ files.length === 1 ? 'file' : 'files' }} · {{ formatBytes(totalBytes) }}
           </p>
         </div>
       </div>
@@ -203,7 +203,7 @@ onBeforeUnmount(() => {
       <div class="header-actions">
         <button class="btn btn-secondary" @click="apiModalOpen = true">API / cURL</button>
         <button class="btn btn-primary" @click="showUploadPanel = !showUploadPanel">
-          {{ showUploadPanel ? 'Скрыть загрузку' : '+ Загрузить' }}
+          {{ showUploadPanel ? 'Hide Upload' : '+ Upload' }}
         </button>
       </div>
     </header>
@@ -215,13 +215,13 @@ onBeforeUnmount(() => {
             v-model="uploadNote"
             type="text"
             class="input"
-            placeholder="Комментарий к файлу (необязательно)"
+            placeholder="Note / description (optional)"
           />
           <input
             v-model="uploadTags"
             type="text"
             class="input"
-            placeholder="Теги через запятую, например: presentation, pdf"
+            placeholder="Comma-separated tags, e.g. presentation, pdf"
           />
         </div>
         <div class="upload-dropzone" @click="fileInputRef?.click()">
@@ -233,9 +233,9 @@ onBeforeUnmount(() => {
             @change="onFileInputChange"
           />
           <div class="dropzone-main">
-            {{ uploading ? 'Загрузка...' : 'Нажмите чтобы выбрать файлы или перетащите их сюда' }}
+            {{ uploading ? 'Uploading...' : 'Click to choose files or drag & drop them here' }}
           </div>
-          <div class="dropzone-sub">Любые форматы · до {{ config.maxUploadMB }} MB</div>
+          <div class="dropzone-sub">Any file type · up to {{ config.maxUploadMB }} MB</div>
         </div>
       </section>
 
@@ -245,10 +245,10 @@ onBeforeUnmount(() => {
             v-model="searchQuery"
             type="search"
             class="input search-input"
-            placeholder="Поиск по имени, описанию или тегам..."
+            placeholder="Search by filename, note, or tags..."
           />
         </div>
-        <button class="btn btn-ghost" :disabled="loading" @click="loadFiles()">Обновить</button>
+        <button class="btn btn-ghost" :disabled="loading" @click="loadFiles()">Refresh</button>
       </section>
 
       <section v-if="allTags.length" class="tag-bar">
@@ -257,7 +257,7 @@ onBeforeUnmount(() => {
           :class="{ active: activeTag === '' }"
           @click="activeTag = ''"
         >
-          Все
+          All
         </button>
         <button
           v-for="tag in allTags"
@@ -273,16 +273,16 @@ onBeforeUnmount(() => {
       <div v-if="errorMsg" class="alert-error">{{ errorMsg }}</div>
 
       <section v-if="loading && !files.length" class="empty-state">
-        <p class="muted">Загрузка списка файлов...</p>
+        <p class="muted">Loading files...</p>
       </section>
 
       <section v-else-if="!files.length" class="empty-state">
         <div class="empty-icon">📂</div>
-        <h2 class="empty-title">Пока нет файлов</h2>
+        <h2 class="empty-title">No files yet</h2>
         <p class="muted">
-          Агент может загрузить файл через HTTP API, или вы можете перетащить файл прямо в это окно.
+          An AI agent can upload files via the HTTP API, or you can drag and drop files anywhere in this window.
         </p>
-        <button class="btn btn-secondary" @click="apiModalOpen = true">Показать команду cURL</button>
+        <button class="btn btn-secondary" @click="apiModalOpen = true">Show cURL Command</button>
       </section>
 
       <section v-else class="file-list">
@@ -330,20 +330,20 @@ onBeforeUnmount(() => {
               class="btn btn-ghost btn-sm"
               @click="previewFile = file"
             >
-              Просмотр
+              Preview
             </button>
             <button class="btn btn-ghost btn-sm" @click="handleCopyLink(file)">
-              Ссылка
+              Copy Link
             </button>
             <a :href="`/api/files/${file.id}/download`" class="btn btn-primary btn-sm" download>
-              Скачать
+              Download
             </a>
             <button
               class="btn btn-danger btn-sm"
               :disabled="deletingId === file.id"
               @click="handleDelete(file)"
             >
-              Удалить
+              Delete
             </button>
           </div>
         </article>

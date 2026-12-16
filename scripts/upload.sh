@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Удобный скрипт для загрузки файла агентом:
-#   ./scripts/upload.sh ./deck.pptx "Презентация Q4" "presentation,work"
+# Helper script for uploading files from an AI agent or CLI:
+#   ./scripts/upload.sh ./deck.pptx "Q4 Presentation" "presentation,work"
 
 UPLOADER_URL="${UPLOADER_URL:-http://127.0.0.1:8080}"
 API_TOKEN="${API_TOKEN:-}"

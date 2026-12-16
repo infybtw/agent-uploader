@@ -1,22 +1,22 @@
 # Agent Uploader
 
-Лёгкое Docker-приложение (**Go + Fiber** + **Vue 3**) для передачи файлов от AI-агента пользователю по **Tailscale**.
+A lightweight Dockerized file dropbox (**Go + Fiber** + **Vue 3**) designed for AI agents to upload files over HTTP so you can browse, preview, and download them over **Tailscale**.
 
-Когда интерфейс агента (например, T3 Code, CLI-агенты или удалённые сессии) не умеет отдавать сгенерированные файлы (презентации `.pptx`, PDF, отчёты, архивы, картинки), агент просто загружает их по локальному HTTP API, а вы открываете веб-интерфейс по Tailscale-ссылке, смотрите превью и скачиваете файлы.
+When your agent interface (e.g., T3 Code, CLI agents, or remote sessions) cannot send generated files directly (`.pptx` decks, PDFs, reports, archives, images), the agent uploads them to `agent-uploader` via HTTP, and you open the Tailscale web UI to view or download them instantly.
 
-## Возможности
+## Features
 
-- **Простая HTTP-загрузка для агентов:** `POST /api/files` (multipart с описанием и тегами) и `PUT /api/upload/:filename` (`curl -T`).
-- **Веб-интерфейс на Vue 3:** список всех файлов, поиск, фильтрация по тегам, drag-and-drop загрузка.
-- **Live-обновление (SSE):** новые файлы от агента появляются в браузере мгновенно без перезагрузки страницы.
-- **Предпросмотр в браузере:** PDF, изображения, текст/код/Markdown, видео и аудио.
-- **Готовые Tailscale-ссылки:** при указании `PUBLIC_URL` API сразу возвращает прямые ссылки `downloadUrl`, `previewUrl` и `uiUrl`.
-- **Один лёгкий Docker-контейнер:** multi-stage сборка (~15–20 МБ), хранение файлов в Docker volume без внешних БД.
-- **Опциональная авторизация:** переменная `API_TOKEN` защищает загрузку и удаление (`X-API-Key` / `Bearer`).
+- **Simple HTTP upload for agents:** `POST /api/files` (multipart with optional `note` and `tags`) and `PUT /api/upload/:filename` (`curl -T`).
+- **Modern Vue 3 UI:** file list with type badges, instant search, tag filters, and drag-and-drop upload.
+- **Live updates (SSE):** files uploaded by an agent appear in the browser immediately without refreshing.
+- **Built-in preview:** inline preview for PDFs, images, text/code/Markdown, video, and audio.
+- **Ready-to-share Tailscale links:** when `PUBLIC_URL` is configured, upload responses return direct `downloadUrl`, `previewUrl`, and `uiUrl`.
+- **Single lightweight Docker container:** multi-stage build (~15–20 MB), persistent Docker volume, zero external database dependencies.
+- **Optional write protection:** set `API_TOKEN` to protect `POST`/`PUT`/`DELETE` endpoints with `X-API-Key` or `Authorization: Bearer`.
 
 ---
 
-## Быстрый старт
+## Quick Start
 
 ```bash
 git clone https://github.com/infybtw/agent-uploader.git
@@ -24,57 +24,57 @@ cd agent-uploader
 cp .env.example .env
 ```
 
-Пропишите ваш Tailscale IP (узнать командой `tailscale ip -4`) в `.env`:
+Set your Tailscale IP (check with `tailscale ip -4`) in `.env`:
 
 ```env
 PORT=8080
-PUBLIC_URL=http://<ваш-tailscale-ip>:8080
-# Опционально: слушать только на Tailscale-интерфейсе (без локальной сети)
-# HOST_BIND=<ваш-tailscale-ip>
+PUBLIC_URL=http://<your-tailscale-ip>:8080
+# Optional: bind only to the Tailscale interface (not exposed to LAN)
+# HOST_BIND=<your-tailscale-ip>
 ```
 
-Запустите контейнер:
+Build and start the container:
 
 ```bash
 docker compose up -d --build
 ```
 
-Откройте веб-интерфейс через Tailscale: `http://<ваш-tailscale-ip>:8080`.
+Open the web UI over Tailscale at `http://<your-tailscale-ip>:8080`.
 
-> Для HTTPS по Tailscale MagicDNS можно использовать `tailscale serve --bg 8080` и указать `PUBLIC_URL=https://<machine>.<tailnet>.ts.net` в `.env`.
+> Tip: For HTTPS via Tailscale MagicDNS, run `tailscale serve --bg 8080` and set `PUBLIC_URL=https://<machine>.<tailnet>.ts.net` in `.env`.
 
 ---
 
-## Как подключить в другие проекты (для AI-агентов)
+## Using in Other Projects (AI Agent Integration)
 
-### Вариант 1: Один общий инстанс на машине (рекомендуется)
+### Option 1: Single shared instance on your machine (recommended)
 
-Запустите `agent-uploader` один раз (он поднимется с `restart: unless-stopped`), а в любой другой проект добавьте инструкцию в `AGENTS.md` / `CLAUDE.md` (или в системный промпт агента):
+Run `agent-uploader` once (`restart: unless-stopped`), and add the following snippet to `AGENTS.md` / `CLAUDE.md` (or your agent's instructions) in any project:
 
 ```markdown
-## Передача файлов пользователю (Agent Uploader)
+## Sharing Files with the User (Agent Uploader)
 
-Если нужно передать пользователю файл (презентацию, PDF, архив, изображение, отчёт):
+Whenever you generate a file for the user (presentations, PDFs, archives, reports, images):
 
-1. Проверь, запущен ли сервис:
+1. Check if the uploader is running:
    `curl -sf http://127.0.0.1:8080/api/health`
-   Если нет — подними его:
+   If it is not running, start it:
    `docker compose -f ~/Code/agent-uploader/docker-compose.yml up -d`
 
-2. Загрузи файл по HTTP:
+2. Upload the file over HTTP:
    ```bash
    curl -sS -X POST http://127.0.0.1:8080/api/files \
-     -F "file=@/путь/к/файлу.pptx" \
-     -F "note=Краткое описание файла" \
+     -F "file=@/path/to/file.pptx" \
+     -F "note=Short description of the file" \
      -F "tags=presentation,project-name"
    ```
 
-3. Возьми из JSON-ответа поля `file.downloadUrl` и `file.uiUrl` и отправь их пользователю.
+3. Return `file.downloadUrl` and `file.uiUrl` from the JSON response to the user.
 ```
 
-### Вариант 2: Добавить сервис в `docker-compose.yml` другого проекта
+### Option 2: Include as a service in another project's `docker-compose.yml`
 
-Вы можете добавить `agent-uploader` прямо в `docker-compose.yml` нужного проекта (сборка напрямую из GitHub-репозитория):
+You can build and run `agent-uploader` directly from GitHub inside any project's `docker-compose.yml`:
 
 ```yaml
 services:
@@ -85,7 +85,7 @@ services:
     ports:
       - "0.0.0.0:8080:8080"
     environment:
-      PUBLIC_URL: "http://<ваш-tailscale-ip>:8080"
+      PUBLIC_URL: "http://<your-tailscale-ip>:8080"
       MAX_UPLOAD_MB: "512"
     volumes:
       - agent_uploader_data:/data
@@ -96,18 +96,18 @@ volumes:
 
 ---
 
-## Примеры загрузки файлов
+## Upload Examples
 
-### Multipart (с описанием и тегами)
+### Multipart upload (with note and tags)
 
 ```bash
 curl -X POST http://127.0.0.1:8080/api/files \
   -F "file=@./presentation.pptx" \
-  -F "note=Финальная презентация Q4" \
+  -F "note=Final Q4 pitch deck" \
   -F "tags=presentation,work"
 ```
 
-Пример ответа:
+Example response:
 
 ```json
 {
@@ -116,7 +116,7 @@ curl -X POST http://127.0.0.1:8080/api/files \
     "name": "presentation.pptx",
     "size": 1420384,
     "contentType": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    "note": "Финальная презентация Q4",
+    "note": "Final Q4 pitch deck",
     "tags": ["presentation", "work"],
     "createdAt": "2026-12-16T08:28:30Z",
     "downloadUrl": "http://100.x.y.z:8080/api/files/0f0df74ff6f3/download",
@@ -126,59 +126,59 @@ curl -X POST http://127.0.0.1:8080/api/files \
 }
 ```
 
-### Быстрая загрузка через `PUT`
+### Quick raw upload (`PUT`)
 
 ```bash
 curl -T ./presentation.pptx "http://127.0.0.1:8080/api/upload/presentation.pptx?note=Draft&tags=deck"
 ```
 
-### Через helper-скрипт
+### Helper script
 
 ```bash
-./scripts/upload.sh ./presentation.pptx "Финальная презентация" "presentation,work"
+./scripts/upload.sh ./presentation.pptx "Final Q4 pitch deck" "presentation,work"
 ```
 
-Если включён `API_TOKEN`, добавляйте заголовок `-H "X-API-Key: <TOKEN>"` (или `API_TOKEN=<TOKEN> ./scripts/upload.sh ...`).
+If `API_TOKEN` is enabled, pass `-H "X-API-Key: <TOKEN>"` (or `API_TOKEN=<TOKEN> ./scripts/upload.sh ...`).
 
 ---
 
 ## HTTP API
 
-| Метод | Эндпоинт | Описание |
+| Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/health` | Проверка состояния сервиса |
-| `GET` | `/api/config` | Текущая конфигурация (`publicUrl`, `maxUploadMB`, `authRequired`) |
-| `GET` | `/api/files` | Список файлов (поддерживает `?q=` и `?tag=`) |
-| `POST` | `/api/files` | Загрузка одного или нескольких файлов (`multipart/form-data`: `file`, `note`, `tags`) |
-| `PUT` | `/api/upload/:filename` | Загрузка файла сырым телом запроса (`?note=`, `?tags=`) |
-| `GET` | `/api/files/:id` | Метаданные конкретного файла |
-| `GET` | `/api/files/:id/download` | Скачивание файла (`Content-Disposition: attachment`) |
-| `GET` | `/api/files/:id/preview` | Предпросмотр (`Content-Disposition: inline`) |
-| `DELETE` | `/api/files/:id` | Удаление файла |
-| `GET` | `/api/events` | SSE-поток событий (`files_changed`) для live-обновления UI |
+| `GET` | `/api/health` | Health check |
+| `GET` | `/api/config` | Public configuration (`publicUrl`, `maxUploadMB`, `authRequired`) |
+| `GET` | `/api/files` | List files (supports `?q=` search and `?tag=` filter) |
+| `POST` | `/api/files` | Upload one or more files (`multipart/form-data`: `file`, `note`, `tags`) |
+| `PUT` | `/api/upload/:filename` | Upload a single file via raw request body (`?note=`, `?tags=`) |
+| `GET` | `/api/files/:id` | Get file metadata |
+| `GET` | `/api/files/:id/download` | Download file (`Content-Disposition: attachment`) |
+| `GET` | `/api/files/:id/preview` | Inline preview (`Content-Disposition: inline`) |
+| `DELETE` | `/api/files/:id` | Delete file |
+| `GET` | `/api/events` | Server-Sent Events (`files_changed`) for live UI updates |
 
 ---
 
-## Переменные окружения
+## Environment Variables
 
-| Переменная | По умолчанию | Описание |
+| Variable | Default | Description |
 |---|---|---|
-| `PORT` | `8080` | Порт на хосте |
-| `HOST_BIND` | `0.0.0.0` | Адрес биндинга (`0.0.0.0` или ваш Tailscale IP) |
-| `PUBLIC_URL` | *(пусто)* | Базовый Tailscale URL для генерации ссылок в ответах API |
-| `API_TOKEN` | *(пусто)* | Если задан, `POST`/`PUT`/`DELETE` требуют `X-API-Key` или `Authorization: Bearer` |
-| `MAX_UPLOAD_MB` | `512` | Максимальный размер загрузки в МБ |
+| `PORT` | `8080` | Host port to expose |
+| `HOST_BIND` | `0.0.0.0` | Host bind address (`0.0.0.0` or your Tailscale IP) |
+| `PUBLIC_URL` | *(empty)* | Base Tailscale URL used to generate links in API responses |
+| `API_TOKEN` | *(empty)* | If set, `POST`/`PUT`/`DELETE` require `X-API-Key` or `Authorization: Bearer` |
+| `MAX_UPLOAD_MB` | `512` | Max upload size in MB |
 
 ---
 
-## Локальная разработка
+## Local Development
 
 ```bash
 # Backend (Go + Fiber)
 cd backend
 go run .
 
-# Frontend (Vue 3 + Vite, с прокси /api -> :8080)
+# Frontend (Vue 3 + Vite with /api proxy -> :8080)
 cd frontend
 npm install
 npm run dev

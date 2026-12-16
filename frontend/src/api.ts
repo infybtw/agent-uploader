@@ -21,7 +21,7 @@ function authHeaders(): Record<string, string> {
 
 export async function fetchConfig(): Promise<AppConfig> {
   const res = await fetch('/api/config')
-  if (!res.ok) throw new Error('Не удалось загрузить конфигурацию')
+  if (!res.ok) throw new Error('Failed to load configuration')
   return res.json()
 }
 
@@ -31,7 +31,7 @@ export async function fetchFiles(query = '', tag = ''): Promise<FileListResponse
   if (tag.trim()) params.set('tag', tag.trim())
   const qs = params.toString()
   const res = await fetch(`/api/files${qs ? `?${qs}` : ''}`)
-  if (!res.ok) throw new Error('Не удалось получить список файлов')
+  if (!res.ok) throw new Error('Failed to fetch file list')
   return res.json()
 }
 
@@ -54,7 +54,7 @@ export async function uploadFiles(
   })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
-    throw new Error(body.error || `Ошибка загрузки (${res.status})`)
+    throw new Error(body.error || `Upload failed (${res.status})`)
   }
   return res.json()
 }
@@ -66,6 +66,6 @@ export async function deleteFile(id: string): Promise<void> {
   })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
-    throw new Error(body.error || `Ошибка удаления (${res.status})`)
+    throw new Error(body.error || `Delete failed (${res.status})`)
   }
 }
